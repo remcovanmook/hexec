@@ -128,7 +128,9 @@ function Invoke-Hget {
         $stream = $client.GetStream()
         if ($u.Scheme -eq 'https') {
             $ssl = [System.Net.Security.SslStream]::new($stream, $false)
-            try { $ssl.AuthenticateAsClient($u.Host) } catch { Die "TLS failed for $($u.Host): $($_.Exception.InnerException.Message)" }
+            # Windows PowerShell's .NET Framework offers TLS 1.0 by default, which most hosts refuse
+            $tls = if ($PSVersionTable.PSEdition -eq 'Desktop') { [System.Security.Authentication.SslProtocols]::Tls12 } else { [System.Security.Authentication.SslProtocols]::None }
+            try { $ssl.AuthenticateAsClient($u.Host, $null, $tls, $false) } catch { Die "TLS failed for $($u.Host): $($_.Exception.InnerException.Message)" }
             $stream = $ssl
         }
 

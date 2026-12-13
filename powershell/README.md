@@ -1,6 +1,7 @@
 # powershell
 
-`hget.ps1`, `hexec.ps1`, `hwait.ps1` and `hmirror.ps1` for pwsh 7. Usage is in
+`hget.ps1`, `hexec.ps1`, `hwait.ps1` and `hmirror.ps1` for pwsh 7; `hget.ps1` and `hexec.ps1`
+also for Windows PowerShell 5.1, since the portable files built from them run there. Usage is in
 [../README.md](../README.md); this file is about how the code works.
 
 This is the set with the fewest requirements. Sockets and TLS both come from

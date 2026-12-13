@@ -135,8 +135,10 @@ verification in `hexec` and `hmirror`. `python3` runs the test suite only.
   for HTTPS.
 - **ash** needs busybox `nc` with `-e` and busybox `ssl_client`, both in the
   Alpine base image. Nothing to install there.
-- **powershell** needs pwsh 7. Sockets and TLS come from .NET, so nothing
-  else.
+- **powershell** needs pwsh 7. `hget.ps1` and `hexec.ps1`, which the portable
+  files are built from, also run on Windows PowerShell 5.1, the one Windows
+  ships, so the portable files need nothing installed on Windows either.
+  Sockets and TLS come from .NET, so nothing else.
 
 Pick a set with `make install SET=zsh`.
 
