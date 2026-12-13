@@ -27,7 +27,15 @@ if (-not $Url) {
 $inproc = $null -ne (Get-Command Invoke-Hget -ErrorAction SilentlyContinue)
 $hget = Join-Path $PSScriptRoot 'hget.ps1'
 if (-not $inproc -and -not (Test-Path $hget)) { Die 'cannot find hget.ps1' }
-$pwshPath = (Get-Command pwsh).Source
+# The PowerShell running this, to run the others with: pwsh on macOS and Linux (and Windows if
+# installed), powershell.exe (Windows PowerShell 5.1) on a stock Windows.
+$psPath = (Get-Process -Id $PID).Path
+# One argument for ProcessStartInfo.Arguments, quoted the Windows way (.NET parses it so on every
+# platform). ArgumentList would do this, but Windows PowerShell's .NET Framework doesn't have it.
+function Quote-Arg($s) {
+    if ($s -and $s -notmatch '[\s"]') { return $s }
+    '"' + (($s -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"'
+}
 if ($null -eq $Rest) { $Rest = @() }
 while ($Rest.Count -gt 0 -and ($Rest[0] -eq '--' -or $Rest[0] -eq '')) { $Rest = @($Rest[1..($Rest.Count - 1)]) }
 
@@ -38,8 +46,8 @@ function Fetch($url, $out) {
         return 0
     }
     $psi = [System.Diagnostics.ProcessStartInfo]::new()
-    $psi.FileName = $pwshPath
-    foreach ($a in @('-NoProfile', '-File', $hget, $url)) { $psi.ArgumentList.Add($a) }
+    $psi.FileName = $psPath
+    $psi.Arguments = (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $hget, $url) | ForEach-Object { Quote-Arg $_ }) -join ' '
     $psi.RedirectStandardOutput = $true
     $psi.UseShellExecute = $false
     $p = [System.Diagnostics.Process]::Start($psi)
@@ -98,8 +106,12 @@ try {
         $a1 = $iargs + @($tmp) + $Rest
         & $parts[0] @a1
     } else {
-        $a2 = @('-NoProfile', '-File', $tmp) + $Rest
-        & $pwshPath @a2
+        # Windows PowerShell runs -File only for a .ps1, and by default no script at all: this one
+        # was verified above.
+        $ps1 = "$tmp.ps1"
+        Move-Item $tmp $ps1; $tmp = $ps1
+        $a2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $tmp) + $Rest
+        & $psPath @a2
     }
     exit $LASTEXITCODE
 } finally {
